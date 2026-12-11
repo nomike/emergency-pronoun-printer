@@ -137,6 +137,57 @@ def best_font_size(
     return best, best_font
 
 
+def render_text_to_png(
+    text: str,
+    output: Path,
+    size: tuple[int, int],
+    margin: int,
+    font: Path | None = None,
+    style: str = "normal",
+) -> Path:
+    """Render *text* to a 1-bit PNG and return the output path."""
+    img_w, img_h = size
+    if margin < 0:
+        raise ValueError("margin must be non-negative")
+    if 2 * margin >= img_w or 2 * margin >= img_h:
+        raise ValueError("margin is too large for the given size")
+
+    base_font = font if font is not None else resolve_default_font()
+    if not base_font.is_file():
+        raise FileNotFoundError(f"font not found: {base_font}")
+
+    font_path = font_path_for_style(base_font, style)
+    if style != "normal" and font_path == base_font:
+        print(
+            f"Warning: no separate {style} font next to {base_font}; using regular file.",
+            file=sys.stderr,
+        )
+
+    area_w = img_w - 2 * margin
+    area_h = img_h - 2 * margin
+
+    image = Image.new("1", (img_w, img_h), WHITE)
+    draw = ImageDraw.Draw(image)
+    if text.strip():
+        _, loaded = best_font_size(
+            text, font_path, area_w, area_h, margin, img_w, img_h
+        )
+        cx = margin + area_w / 2.0
+        cy = margin + area_h / 2.0
+        draw.multiline_text(
+            (cx, cy),
+            text,
+            font=loaded,
+            fill=BLACK,
+            anchor="mm",
+            align="center",
+            spacing=0,
+        )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    image.save(output, format="PNG")
+    return output
+
+
 def main() -> None:
     p = argparse.ArgumentParser(
         description=(
@@ -184,45 +235,17 @@ def main() -> None:
     args = p.parse_args()
     raw = " ".join(args.text).replace("\\n", "\n")
 
-    img_w, img_h = args.size
-    m = args.margin
-    if m < 0:
-        p.error("--margin must be non-negative")
-    if 2 * m >= img_w or 2 * m >= img_h:
-        p.error("--margin is too large for the given --size")
-
-    base_font = args.font
-    if base_font is None:
-        base_font = resolve_default_font()
-    elif not base_font.is_file():
-        p.error(f"--font not found: {base_font}")
-
-    font_path = font_path_for_style(base_font, args.style)
-    if args.style != "normal" and font_path == base_font:
-        print(
-            f"Warning: no separate {args.style} font next to {base_font}; using regular file.",
-            file=sys.stderr,
+    try:
+        render_text_to_png(
+            text=raw,
+            output=args.output,
+            size=args.size,
+            margin=args.margin,
+            font=args.font,
+            style=args.style,
         )
-
-    area_w = img_w - 2 * m
-    area_h = img_h - 2 * m
-
-    image = Image.new("1", (img_w, img_h), WHITE)
-    draw = ImageDraw.Draw(image)
-    if raw.strip():
-        _, font = best_font_size(raw, font_path, area_w, area_h, m, img_w, img_h)
-        cx = m + area_w / 2.0
-        cy = m + area_h / 2.0
-        draw.multiline_text(
-            (cx, cy),
-            raw,
-            font=font,
-            fill=BLACK,
-            anchor="mm",
-            align="center",
-            spacing=0,
-        )
-    image.save(args.output, format="PNG")
+    except (ValueError, FileNotFoundError) as exc:
+        p.error(str(exc))
 
 
 if __name__ == "__main__":

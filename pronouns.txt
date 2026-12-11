@@ -1,0 +1,44 @@
+# Common German and English personal pronouns and neo-pronouns.
+# One set per line. Lines starting with # and blank lines are ignored.
+# Format is typically nominative/dative (DE) or subject/object (EN).
+
+# German — binary / traditional
+er/ihm
+sie/ihr
+es/ihm
+
+# German — neo-pronouns (common forms)
+dey/deren
+dey/dem
+hen/hem
+hen/hens
+en/em
+en/ens
+em/ems
+sier/siem
+sier/sien
+xier/xiem
+xier/xien
+xier/xiers
+iks/iksem
+nin/nins
+hän/sim
+
+# English — binary / traditional
+he/him
+she/her
+they/them
+
+# English — neo-pronouns (common forms)
+xe/xem
+ze/hir
+ze/zir
+ey/em
+e/em
+fae/faer
+ae/aer
+ve/ver
+ne/nem
+per/per
+thon/thon
+it/its

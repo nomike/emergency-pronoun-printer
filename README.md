@@ -1,44 +1,84 @@
 # Emergency pronoun printer
 
-Small utilities for label printing workflows. This repo includes **`render_text_png.py`**, a CLI that draws text onto a **1-bit (black and white) PNG** sized for thermal/label printers.
+Art project that prints small labels with a random German or English personal
+pronoun / neo-pronoun set on a Brother QL label printer.
 
 ## Requirements
 
 - Python 3.10+
-- [Pillow](https://pillow.readthedocs.io/): `pip install pillow`
-
-## `render_text_png.py`
-
-Renders text so it is **horizontally and vertically centered** and **scaled as large as possible** while staying inside the printable area (image size minus a uniform margin on all sides).
-
-- **No word wrapping** — the string is not broken to fit the width. Use newline characters for multiple lines (e.g. `printf 'line one\nline two'` or `$'a\nb'`).
-- **1-bit PNG** — white background, black text; suitable for raster label pipelines.
-
-### Usage
-
-```text
-python render_text_png.py TEXT... --size WxH --margin N [-o OUTPUT.png] [--font PATH] [--style STYLE]
-```
-
-| Option | Description |
-|--------|-------------|
-| `TEXT...` | One or more words (joined with spaces). Literal `\n` in the argument becomes a newline. |
-| `--size WxH` | Image dimensions in pixels (e.g. `165x956`). |
-| `--margin N` | Same inset in pixels on top, right, bottom, and left. |
-| `-o`, `--output` | Output path (default: `output.png`). |
-| `--font` | Path to a regular `.ttf` / `.otf`. If omitted, common Linux paths for DejaVu Sans are tried. |
-| `--style` | `normal`, `bold`, `italic`, or `bold-italic` — looks for typical sibling font files next to `--font`. |
-
-### Examples
+- A Brother QL printer supported by [`brother_ql`](https://github.com/pklaus/brother_ql)
+- Dependencies (prefer a venv):
 
 ```bash
-python render_text_png.py "they/them" --size 165x956 --margin 8 -o label.png
-
-python render_text_png.py "$(printf 'Line 1\nLine 2')" --size 300x400 --margin 12
-
-python render_text_png.py "Hello" --size 400x200 --margin 20 \
-  --font /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf --style bold
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
+
+## Quick start
+
+1. Edit [`config.yaml`](config.yaml) and set `printer.device` to your USB path
+   (from `brother_ql discover` or the `usb://…` URL you already use).
+2. Optionally extend [`pronouns.txt`](pronouns.txt) — one set per line
+   (`sie/ihr`, `they/them`, `xier/xiem`, …). Comments (`#`) and blank lines
+   are ignored.
+3. Print a random label:
+
+```bash
+./print_pronoun.py
+```
+
+Useful flags:
+
+```bash
+./print_pronoun.py --dry-run              # render only, keep a PNG
+./print_pronoun.py --pronoun "dey/deren"  # skip the random pick
+./print_pronoun.py -c /path/to/config.yaml
+```
+
+The chosen pronoun set is printed to stdout after a successful print.
+
+## Configuration
+
+[`config.yaml`](config.yaml) holds:
+
+| Section | Purpose |
+|---------|---------|
+| `pronouns_file` | Path to the pronoun list |
+| `label` | PNG size, margin, optional font/style |
+| `printer` | `brother_ql` backend, model, USB device, label media |
+| `button` / `wled` | Commented stubs for the Raspberry Pi follow-ups |
+
+YAML keeps printer USB IDs, label geometry, and later GPIO/WLED timing in one
+place — better than hard-coding, and easy to tweak on a headless Pi without
+editing Python.
+
+## Layout
+
+| File | Role |
+|------|------|
+| `print_pronoun.py` | Main entry: pick → (future WLED wait) → render → print |
+| `render_text_png.py` | 1-bit PNG renderer (also usable standalone) |
+| `pronouns.txt` | Pronoun sets |
+| `config.yaml` | Runtime settings |
+
+`print_pronoun.py` calls `prepare_print()` before rendering. That hook already
+contains `trigger_animation()` / `wait_for_animation()` placeholders so a
+push-button listener and an offline GPIO pulse to a WLED/ESP32 controller can
+slot in later without changing the print path.
+
+## Standalone renderer
+
+```bash
+./render_text_png.py "er/ihm" --size 956x165 --margin 3 -o er_ihm.png
+```
+
+## Planned follow-ups
+
+- Deploy on a headless Raspberry Pi (current Raspbian)
+- GPIO push-button to trigger `print_pronoun.py`
+- Offline WLED animation via GPIO (Pi → ESP32 as a button press), then delay
+  before printing
 
 ## License
 

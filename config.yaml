@@ -1,0 +1,36 @@
+# Emergency pronoun printer configuration.
+# Paths are relative to this file's directory unless absolute.
+
+pronouns_file: pronouns.txt
+
+label:
+  # Pixel size of the rendered PNG (WIDTHxHEIGHT).
+  # For Brother QL 17x87mm continuous labels on QL-720NW, 956x165 is typical.
+  size: "956x165"
+  margin: 3
+  # Optional path to a .ttf/.otf. Leave null to use system DejaVu Sans.
+  font: null
+  style: normal  # normal | bold | italic | bold-italic
+
+printer:
+  backend: pyusb
+  model: QL-720NW
+  # USB identifier as reported by `brother_ql discover` / `lsusb`.
+  # Example: "usb://0x04f9:0x2044/000M6Z401370"
+  device: "usb://0x04f9:0x2044/000M6Z401370"
+  label: "17x87"
+
+# Reserved for upcoming Raspberry Pi / WLED integration.
+# Uncomment and fill in when wiring the push-button and controller.
+#
+# button:
+#   gpio_pin: 17          # BCM pin number for the push-button
+#   debounce_ms: 50
+#
+# wled:
+#   enabled: false
+#   # How the Pi signals the ESP32 (GPIO acts like a physical button press).
+#   trigger: gpio         # gpio | (later: http, etc.)
+#   gpio_pin: 27          # BCM pin wired to the WLED controller input
+#   pulse_ms: 100         # how long to hold the trigger active
+#   animation_delay_seconds: 3.0  # wait after trigger before printing
