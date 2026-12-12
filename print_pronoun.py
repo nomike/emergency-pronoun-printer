@@ -92,6 +92,14 @@ def wait_for_animation(config: dict[str, Any]) -> None:
 
 def prepare_print(config: dict[str, Any]) -> None:
     """Hooks that run before rendering/printing (button debounce, WLED, …)."""
+    wled = config.get("wled") or {}
+    if not wled.get("enabled"):
+        if wled:
+            print(
+                "WLED: disabled (wled.enabled is not true); skipping animation and delay",
+                file=sys.stderr,
+            )
+        return
     trigger_animation(config)
     wait_for_animation(config)
 
