@@ -4,4 +4,4 @@ brother_ql>=0.9.4
 # On the Raspberry Pi, install GPIO via apt and create the venv with
 # --system-site-packages (see README). Do not pip-install lgpio — it needs a
 # native build (swig, Python.h) and Bookworm already ships python3-lgpio.
-gpiozero>=2.0
+gpiozero>=2.0.1.post3
