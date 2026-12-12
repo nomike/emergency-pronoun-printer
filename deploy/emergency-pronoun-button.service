@@ -1,0 +1,19 @@
+[Unit]
+Description=Emergency pronoun printer push-button listener
+After=multi-user.target
+
+[Service]
+Type=simple
+User=epp
+Group=epp
+WorkingDirectory=/home/epp/emergency-pronoun-printer
+ExecStart=/home/epp/emergency-pronoun-printer/.venv/bin/python button_listener.py
+Restart=on-failure
+RestartSec=2
+
+# Logs go to the journal (stdout/stderr from button_listener.py).
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

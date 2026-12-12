@@ -20,12 +20,18 @@ printer:
   device: "usb://0x04f9:0x2044/YOUR_SERIAL"
   label: "17x87"
 
-# Reserved for upcoming Raspberry Pi / WLED integration.
-# Uncomment and fill in when wiring the push-button and controller.
+# Push-button listener (button_listener.py / systemd).
+# Wire a normally-open button between the BCM pin and GND; use internal pull-up
+# (active-low). Uncomment to enable the listener.
 #
 # button:
-#   gpio_pin: 17          # BCM pin number for the push-button
+#   gpio_pin: 17          # BCM numbering
+#   pull: up              # internal pull-up; press pulls pin to GND
 #   debounce_ms: 50
+#   edge: falling         # press = HIGH→LOW
+#   cooldown_seconds: 5   # ignore further presses while/after a job
+
+# Reserved for upcoming WLED / ESP32 integration.
 #
 # wled:
 #   enabled: false

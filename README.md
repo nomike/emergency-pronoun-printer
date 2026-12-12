@@ -1,12 +1,14 @@
 # Emergency pronoun printer
 
 Art project that prints small labels with a random German or English personal
-pronoun / neo-pronoun set on a Brother QL label printer.
+pronoun / neo-pronoun set on a Brother QL label printer. On a Raspberry Pi, a
+GPIO push-button can trigger prints via a systemd-backed listener.
 
 ## Requirements
 
 - Python 3.10+
 - A Brother QL printer supported by [`brother_ql`](https://github.com/pklaus/brother_ql)
+- On the Pi (button listener): GPIO access (`gpio` group) and `gpiozero`
 - Dependencies (prefer a venv):
 
 ```bash
@@ -55,25 +57,65 @@ The chosen pronoun set is printed to stdout after a successful print.
 | `pronouns_file` | Path to the pronoun list |
 | `label` | PNG size, margin, optional font/style |
 | `printer` | `brother_ql` backend, model, USB device, label media |
-| `button` / `wled` | Commented stubs for the Raspberry Pi follow-ups |
-
-YAML keeps printer USB IDs, label geometry, and later GPIO/WLED timing in one
-place — better than hard-coding, and easy to tweak on a headless Pi without
-editing Python.
+| `button` | GPIO pin, debounce, cooldown for `button_listener.py` |
+| `wled` | Commented stub for a later ESP32 / WLED trigger |
 
 ## Layout
 
 | File | Role |
 |------|------|
-| `print_pronoun.py` | Main entry: pick → (future WLED wait) → render → print |
+| `print_pronoun.py` | One-shot: pick → (future WLED wait) → render → print |
+| `button_listener.py` | Watch GPIO and invoke `print_pronoun.py` |
 | `render_text_png.py` | 1-bit PNG renderer (also usable standalone) |
 | `pronouns.txt` | Pronoun sets |
 | `config.yaml.example` | Template for local `config.yaml` |
+| `deploy/emergency-pronoun-button.service` | systemd unit for the listener |
 
-`print_pronoun.py` calls `prepare_print()` before rendering. That hook already
-contains `trigger_animation()` / `wait_for_animation()` placeholders so a
-push-button listener and an offline GPIO pulse to a WLED/ESP32 controller can
-slot in later without changing the print path.
+## Push-button (Raspberry Pi)
+
+Use a **normally-open (NO)** momentary switch, **active-low**:
+
+```text
+  3.3V (internal pull-up)
+      |
+   BCM GPIO (e.g. 17) ---- NO button ---- GND
+```
+
+- Short cable: internal pull-up only (no external resistor).
+- Long / noisy cable: **10 kΩ** from the GPIO pin to **3.3V**, still switch to GND.
+- Never put 5V on a GPIO pin.
+
+1. Uncomment and adjust the `button` section in `config.yaml` (`gpio_pin`,
+   `debounce_ms`, `cooldown_seconds`).
+2. Put the service user in the `gpio` group (once), then re-login:
+
+```bash
+sudo usermod -aG gpio epp
+```
+
+3. Test without printing:
+
+```bash
+.venv/bin/python button_listener.py --dry-run
+```
+
+4. Install and enable the systemd unit (paths assume `/home/epp/…`; edit the
+   unit if your checkout differs):
+
+```bash
+sudo cp deploy/emergency-pronoun-button.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now emergency-pronoun-button.service
+```
+
+Follow logs:
+
+```bash
+journalctl -u emergency-pronoun-button.service -f
+```
+
+While a print is running, and for `cooldown_seconds` after it finishes, further
+presses are ignored.
 
 ## Standalone renderer
 
@@ -83,8 +125,6 @@ slot in later without changing the print path.
 
 ## Planned follow-ups
 
-- Deploy on a headless Raspberry Pi (current Raspbian)
-- GPIO push-button to trigger `print_pronoun.py`
 - Offline WLED animation via GPIO (Pi → ESP32 as a button press), then delay
   before printing
 
