@@ -114,16 +114,33 @@ def listen(config_path: Path, dry_run: bool = False) -> None:
 
     try:
         from gpiozero import Button
+        from gpiozero.pins.lgpio import LGPIOFactory
     except ImportError as exc:
         raise SystemExit(
-            "gpiozero is required for the button listener "
-            "(pip install gpiozero / apt install python3-gpiozero)"
+            "gpiozero + lgpio are required on the Pi "
+            "(pip install gpiozero lgpio, or: sudo apt install python3-gpiozero python3-lgpio)"
         ) from exc
 
     gate = PrintGate(cooldown)
     python = Path(sys.executable)
 
-    btn = Button(pin, pull_up=True, bounce_time=bounce_time)
+    try:
+        factory = LGPIOFactory()
+        btn = Button(
+            pin,
+            pull_up=True,
+            bounce_time=bounce_time,
+            pin_factory=factory,
+        )
+    except Exception as exc:
+        raise SystemExit(
+            f"Could not open BCM GPIO {pin} via lgpio: {exc}\n"
+            "Install a real pin backend on the Pi, then retry:\n"
+            "  pip install lgpio\n"
+            "  # or: sudo apt install python3-lgpio\n"
+            "Also ensure your user is in the gpio group (then re-login)."
+        ) from exc
+
     LOG.info(
         "Listening on BCM %s (pull-up, debounce=%.0fms, cooldown=%.1fs)%s",
         pin,

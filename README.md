@@ -8,13 +8,23 @@ GPIO push-button can trigger prints via a systemd-backed listener.
 
 - Python 3.10+
 - A Brother QL printer supported by [`brother_ql`](https://github.com/pklaus/brother_ql)
-- On the Pi (button listener): GPIO access (`gpio` group) and `gpiozero`
+- On the Pi (button listener): GPIO access (`gpio` group), `gpiozero`, and
+  **`lgpio`** (Bookworm’s pin backend — without it gpiozero falls back to a
+  broken native factory)
 - Dependencies (prefer a venv):
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+On the Pi you can instead use distro packages for GPIO:
+
+```bash
+sudo apt install python3-gpiozero python3-lgpio
+# recreate the venv with access to system site-packages if you go that route:
+# python3 -m venv --system-site-packages .venv
 ```
 
 ## Quick start
@@ -93,13 +103,21 @@ Use a **normally-open (NO)** momentary switch, **active-low**:
 sudo usermod -aG gpio epp
 ```
 
-3. Test without printing:
+3. Ensure the pin backend is installed in the venv (fixes “Falling back from
+   lgpio” / `[Errno 22] Invalid argument`):
+
+```bash
+pip install lgpio
+# or: sudo apt install python3-lgpio
+```
+
+4. Test without printing:
 
 ```bash
 .venv/bin/python button_listener.py --dry-run
 ```
 
-4. Install and enable the systemd unit (paths assume `/home/epp/…`; edit the
+5. Install and enable the systemd unit (paths assume `/home/epp/…`; edit the
    unit if your checkout differs):
 
 ```bash
