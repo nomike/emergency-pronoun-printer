@@ -71,14 +71,15 @@ The chosen pronoun set is printed to stdout after a successful print.
 | `label` | PNG size, margin, optional font/style |
 | `printer` | `brother_ql` backend, model, USB device, label media |
 | `button` | GPIO pin, debounce, cooldown for `button_listener.py` |
-| `wled` | Commented stub for a later ESP32 / WLED trigger |
+| `wled` | Offline ESP32 / WLED animation trigger (GPIO pulse + print delay) |
 
 ## Layout
 
 | File | Role |
 |------|------|
-| `print_pronoun.py` | One-shot: pick → (future WLED wait) → render → print |
+| `print_pronoun.py` | One-shot: pick → render → WLED animation + wait → print |
 | `button_listener.py` | Watch GPIO and invoke `print_pronoun.py` |
+| `wled_trigger.py` | Pulse a GPIO low to press the WLED button input |
 | `render_text_png.py` | 1-bit PNG renderer (also usable standalone) |
 | `pronouns.txt` | Pronoun sets |
 | `config.yaml.example` | Template for local `config.yaml` |
@@ -146,10 +147,39 @@ presses are ignored.
 ./render_text_png.py "er/ihm" --size 956x165 --margin 3 -o er_ihm.png
 ```
 
-## Planned follow-ups
+## WLED animation (offline)
 
-- Offline WLED animation via GPIO (Pi → ESP32 as a button press), then delay
-  before printing
+The Pi presses a "virtual button" on the ESP32 by pulsing a GPIO low; no WiFi.
+Idle HIGH, pulse LOW for `pulse_ms`.
+
+```text
+Pi GND ------------------------------ ESP32 GND
+Pi BCM 27 ---[ 1 kΩ ]---+------------ ESP32 button GPIO
+                        |
+                  10 kΩ to 3.3V (ESP32 side)
+```
+
+- Share GND only; both sides are 3.3 V.
+- The 10 kΩ pull-up keeps the line HIGH whenever the Pi pin is released (for
+  example between runs, since `print_pronoun.py` exits after each print).
+- In WLED: set that GPIO as a pushbutton (LED Preferences) and assign your
+  one-shot playlist preset to short press (Time & Macros).
+
+Enable it in `config.yaml` (it is off by default):
+
+```yaml
+wled:
+  enabled: true
+  trigger: gpio
+  gpio_pin: 27
+  pulse_ms: 100
+  animation_delay_seconds: 3.5   # >= playlist duration, plus margin
+```
+
+Flow per press: render label → pulse GPIO → wait `animation_delay_seconds` →
+print. Dry runs (`--dry-run`) never touch the GPIO. After editing
+`config.yaml`, no service restart is needed (each press starts a fresh
+`print_pronoun.py`); keep `cooldown_seconds` longer than the delay plus print time.
 
 ## License
 

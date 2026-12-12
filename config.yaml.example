@@ -31,12 +31,13 @@ printer:
 #   edge: falling         # press = HIGH→LOW
 #   cooldown_seconds: 5   # ignore further presses while/after a job
 
-# Reserved for upcoming WLED / ESP32 integration.
+# WLED / ESP32 animation (offline). The Pi pulses a GPIO LOW, like a pressed
+# button on the ESP32; the label prints after animation_delay_seconds.
+# Set enabled: true to turn it on (it is off by default).
 #
 # wled:
-#   enabled: false
-#   # How the Pi signals the ESP32 (GPIO acts like a physical button press).
-#   trigger: gpio         # gpio | (later: http, etc.)
-#   gpio_pin: 27          # BCM pin wired to the WLED controller input
-#   pulse_ms: 100         # how long to hold the trigger active
-#   animation_delay_seconds: 3.0  # wait after trigger before printing
+#   enabled: true
+#   trigger: gpio         # only "gpio" is supported
+#   gpio_pin: 27          # BCM pin wired (via 1k) to the ESP32 button GPIO
+#   pulse_ms: 100         # how long to hold the line low
+#   animation_delay_seconds: 3.5  # >= WLED playlist duration, plus margin

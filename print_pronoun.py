@@ -68,16 +68,15 @@ def choose_pronoun(pronouns: list[str]) -> str:
 def trigger_animation(config: dict[str, Any]) -> None:
     """Signal the WLED controller that a print cycle is starting.
 
-    Currently a no-op. Future: pulse a GPIO pin wired to the ESP32 input so
-    WLED starts its animation without needing WiFi.
+    Pulses a GPIO pin wired to the ESP32 button input (no WiFi needed).
+    Does nothing unless `wled.enabled` is true.
     """
     wled = config.get("wled") or {}
     if not wled.get("enabled"):
         return
-    # Placeholder for GPIO / other offline trigger backends.
-    raise NotImplementedError(
-        "WLED triggering is not implemented yet; leave wled.enabled unset/false."
-    )
+    from wled_trigger import pulse
+
+    pulse(wled)
 
 
 def wait_for_animation(config: dict[str, Any]) -> None:
@@ -87,6 +86,7 @@ def wait_for_animation(config: dict[str, Any]) -> None:
         return
     delay = float(wled.get("animation_delay_seconds", 0))
     if delay > 0:
+        print(f"WLED: waiting {delay:.1f}s for the animation", file=sys.stderr)
         time.sleep(delay)
 
 
@@ -133,8 +133,6 @@ def run(config_path: Path, dry_run: bool = False, pronoun: str | None = None) ->
     font_value = label_cfg.get("font")
     font = resolve_path(config_dir, font_value) if font_value else None
 
-    prepare_print(config)
-
     with tempfile.TemporaryDirectory(prefix="pronoun-label-") as tmp:
         image_path = Path(tmp) / "label.png"
         render_text_to_png(
@@ -156,6 +154,9 @@ def run(config_path: Path, dry_run: bool = False, pronoun: str | None = None) ->
         for key in ("model", "device", "label"):
             if key not in printer:
                 raise KeyError(f"printer.{key} missing in {config_path}")
+
+        # Label is ready: play the WLED animation, wait for it, then print.
+        prepare_print(config)
         print_label(image_path, printer)
 
     print(chosen)
