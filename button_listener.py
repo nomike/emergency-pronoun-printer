@@ -117,8 +117,11 @@ def listen(config_path: Path, dry_run: bool = False) -> None:
         from gpiozero.pins.lgpio import LGPIOFactory
     except ImportError as exc:
         raise SystemExit(
-            "gpiozero + lgpio are required on the Pi "
-            "(pip install gpiozero lgpio, or: sudo apt install python3-gpiozero python3-lgpio)"
+            "gpiozero + lgpio are required on the Pi.\n"
+            "Install distro packages and use a venv that can see them:\n"
+            "  sudo apt install python3-gpiozero python3-lgpio\n"
+            "  python3 -m venv --system-site-packages .venv\n"
+            "Do not pip-install lgpio (needs a native build)."
         ) from exc
 
     gate = PrintGate(cooldown)
@@ -135,9 +138,11 @@ def listen(config_path: Path, dry_run: bool = False) -> None:
     except Exception as exc:
         raise SystemExit(
             f"Could not open BCM GPIO {pin} via lgpio: {exc}\n"
-            "Install a real pin backend on the Pi, then retry:\n"
-            "  pip install lgpio\n"
-            "  # or: sudo apt install python3-lgpio\n"
+            "On Raspberry Pi OS Bookworm/Trixie:\n"
+            "  sudo apt install python3-lgpio python3-gpiozero\n"
+            "  # venv must include system site-packages:\n"
+            "  #   python3 -m venv --system-site-packages .venv\n"
+            "  # or set include-system-site-packages = true in .venv/pyvenv.cfg\n"
             "Also ensure your user is in the gpio group (then re-login)."
         ) from exc
 

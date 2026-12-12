@@ -8,10 +8,12 @@ GPIO push-button can trigger prints via a systemd-backed listener.
 
 - Python 3.10+
 - A Brother QL printer supported by [`brother_ql`](https://github.com/pklaus/brother_ql)
-- On the Pi (button listener): GPIO access (`gpio` group), `gpiozero`, and
-  **`lgpio`** (Bookworm’s pin backend — without it gpiozero falls back to a
-  broken native factory)
+- On the Pi (button listener): user in the `gpio` group, plus distro packages
+  `python3-gpiozero` and `python3-lgpio` (do **not** `pip install lgpio` —
+  PyPI builds from source and needs swig/`Python.h`)
 - Dependencies (prefer a venv):
+
+**Desktop / non-Pi** (printer utilities only):
 
 ```bash
 python3 -m venv .venv
@@ -19,12 +21,13 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-On the Pi you can instead use distro packages for GPIO:
+**Raspberry Pi** (button listener needs system `lgpio`):
 
 ```bash
 sudo apt install python3-gpiozero python3-lgpio
-# recreate the venv with access to system site-packages if you go that route:
-# python3 -m venv --system-site-packages .venv
+python3 -m venv --system-site-packages .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
 ## Quick start
@@ -95,26 +98,28 @@ Use a **normally-open (NO)** momentary switch, **active-low**:
 - Long / noisy cable: **10 kΩ** from the GPIO pin to **3.3V**, still switch to GND.
 - Never put 5V on a GPIO pin.
 
-1. Uncomment and adjust the `button` section in `config.yaml` (`gpio_pin`,
+Minimal Pi setup:
+
+1. Distro GPIO packages + venv that can import them (see Requirements above).
+2. Uncomment and adjust the `button` section in `config.yaml` (`gpio_pin`,
    `debounce_ms`, `cooldown_seconds`).
-2. Put the service user in the `gpio` group (once), then re-login:
+3. Put the service user in the `gpio` group (once), then re-login:
 
 ```bash
 sudo usermod -aG gpio epp
-```
-
-3. Ensure the pin backend is installed in the venv (fixes “Falling back from
-   lgpio” / `[Errno 22] Invalid argument`):
-
-```bash
-pip install lgpio
-# or: sudo apt install python3-lgpio
 ```
 
 4. Test without printing:
 
 ```bash
 .venv/bin/python button_listener.py --dry-run
+```
+
+If you already created a venv **without** `--system-site-packages`, either
+recreate it with that flag, or set in `.venv/pyvenv.cfg`:
+
+```text
+include-system-site-packages = true
 ```
 
 5. Install and enable the systemd unit (paths assume `/home/epp/…`; edit the

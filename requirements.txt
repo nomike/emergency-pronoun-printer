@@ -1,5 +1,7 @@
 Pillow>=10.0.0
 PyYAML>=6.0
 brother_ql>=0.9.4
+# On the Raspberry Pi, install GPIO via apt and create the venv with
+# --system-site-packages (see README). Do not pip-install lgpio — it needs a
+# native build (swig, Python.h) and Bookworm already ships python3-lgpio.
 gpiozero>=2.0
-lgpio>=0.2.2.0; platform_machine == "aarch64" or platform_machine == "armv7l"
