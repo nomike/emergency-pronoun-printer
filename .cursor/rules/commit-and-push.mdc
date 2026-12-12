@@ -1,0 +1,14 @@
+---
+description: Always commit and push when a task is finished
+alwaysApply: true
+---
+
+# Commit and push when done
+
+When you finish implementing or fixing something in this repo:
+
+1. Create a git commit (conventional commits) for the relevant changes.
+2. Push to `origin` on the current branch.
+3. Do this without waiting to be asked, unless the user explicitly says not to commit or not to push.
+
+This overrides the default “only commit when requested” habit for this project.
