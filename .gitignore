@@ -6,3 +6,4 @@ dry_run_*.png
 !**/fixtures/**/*.png
 .write_test
 .DS_Store
+config.yaml

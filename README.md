@@ -17,8 +17,15 @@ pip install -r requirements.txt
 
 ## Quick start
 
-1. Edit [`config.yaml`](config.yaml) and set `printer.device` to your USB path
-   (from `brother_ql discover` or the `usb://…` URL you already use).
+1. Copy the example config and edit it for your printer:
+
+```bash
+cp config.yaml.example config.yaml
+```
+
+   Set `printer.device` to your USB path (from `brother_ql -b pyusb discover`
+   or the `usb://…` URL you already use). `config.yaml` is gitignored so local
+   device IDs stay out of the repo.
 2. Optionally extend [`pronouns.txt`](pronouns.txt) — one set per line
    (`sie/ihr`, `they/them`, `xier/xiem`, …). Comments (`#`) and blank lines
    are ignored.
@@ -40,7 +47,8 @@ The chosen pronoun set is printed to stdout after a successful print.
 
 ## Configuration
 
-[`config.yaml`](config.yaml) holds:
+[`config.yaml.example`](config.yaml.example) is the template; copy it to
+`config.yaml` (gitignored) and edit locally. Sections:
 
 | Section | Purpose |
 |---------|---------|
@@ -60,7 +68,7 @@ editing Python.
 | `print_pronoun.py` | Main entry: pick → (future WLED wait) → render → print |
 | `render_text_png.py` | 1-bit PNG renderer (also usable standalone) |
 | `pronouns.txt` | Pronoun sets |
-| `config.yaml` | Runtime settings |
+| `config.yaml.example` | Template for local `config.yaml` |
 
 `print_pronoun.py` calls `prepare_print()` before rendering. That hook already
 contains `trigger_animation()` / `wait_for_animation()` placeholders so a

@@ -15,9 +15,9 @@ label:
 printer:
   backend: pyusb
   model: QL-720NW
-  # USB identifier as reported by `brother_ql discover` / `lsusb`.
+  # USB identifier as reported by `brother_ql -b pyusb discover` / `lsusb`.
   # Example: "usb://0x04f9:0x2044/000M6Z401370"
-  device: "usb://0x04f9:0x2044/000M6Z401370"
+  device: "usb://0x04f9:0x2044/YOUR_SERIAL"
   label: "17x87"
 
 # Reserved for upcoming Raspberry Pi / WLED integration.
