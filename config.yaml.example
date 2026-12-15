@@ -29,7 +29,9 @@ printer:
 #   pull: up              # internal pull-up; press pulls pin to GND
 #   debounce_ms: 50
 #   edge: falling         # press = HIGH→LOW
-#   cooldown_seconds: 5   # ignore further presses while/after a job
+#   # Presses during a job are always ignored. This is the extra quiet time
+#   # AFTER a job finishes (animation + print); keep it small (1-3 s).
+#   cooldown_seconds: 2
 
 # WLED / ESP32 animation (offline). The Pi pulses a GPIO LOW, like a pressed
 # button on the ESP32; the label prints after animation_delay_seconds.

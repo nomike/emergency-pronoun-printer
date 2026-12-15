@@ -48,7 +48,7 @@ def require_button_config(config: dict[str, Any]) -> dict[str, Any]:
 
 
 class PrintGate:
-    """Serialize prints and enforce a cooldown after each job starts."""
+    """Serialize prints; enforce a cooldown after each job *finishes*."""
 
     def __init__(self, cooldown_seconds: float) -> None:
         self._cooldown = max(0.0, cooldown_seconds)
@@ -86,21 +86,43 @@ def run_print(config_path: Path, python: Path) -> None:
         LOG.info("Print finished successfully")
 
 
+def _run_job(
+    gate: PrintGate,
+    config_path: Path,
+    python: Path,
+    dry_run: bool,
+) -> None:
+    try:
+        if dry_run:
+            LOG.info("Dry run: would print (button press accepted)")
+            return
+        run_print(config_path, python)
+    except Exception:  # noqa: BLE001 — keep the listener alive
+        LOG.exception("Print job failed")
+    finally:
+        gate.release()
+
+
 def on_press(
     gate: PrintGate,
     config_path: Path,
     python: Path,
     dry_run: bool,
 ) -> None:
+    """Handle a press without blocking the GPIO callback thread.
+
+    The job runs on its own thread so presses made while it runs are seen
+    immediately (and dropped by the gate) instead of queueing up behind the
+    callback and firing a second print once the first one finishes.
+    """
     if not gate.try_acquire():
         return
-    try:
-        if dry_run:
-            LOG.info("Dry run: would print (button press accepted)")
-            return
-        run_print(config_path, python)
-    finally:
-        gate.release()
+    threading.Thread(
+        target=_run_job,
+        args=(gate, config_path, python, dry_run),
+        name="print-job",
+        daemon=True,
+    ).start()
 
 
 def listen(config_path: Path, dry_run: bool = False) -> None:

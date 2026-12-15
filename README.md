@@ -138,8 +138,11 @@ Follow logs:
 journalctl -u emergency-pronoun-button.service -f
 ```
 
-While a print is running, and for `cooldown_seconds` after it finishes, further
-presses are ignored.
+Presses are ignored while a job (animation + print) is running, and for
+`cooldown_seconds` after it **finishes**. Keep the cooldown small (1-3 s); the
+job itself already blocks extra presses, so a long cooldown only makes the
+button feel dead. After changing `button_listener.py` or the `button` section,
+restart the listener: `sudo systemctl restart emergency-pronoun-button.service`.
 
 ## Standalone renderer
 
@@ -177,9 +180,10 @@ wled:
 ```
 
 Flow per press: render label → pulse GPIO → wait `animation_delay_seconds` →
-print. Dry runs (`--dry-run`) never touch the GPIO. After editing
-`config.yaml`, no service restart is needed (each press starts a fresh
-`print_pronoun.py`); keep `cooldown_seconds` longer than the delay plus print time.
+print. Dry runs (`--dry-run`) never touch the GPIO. Edits to the `wled`, `label`
+and `printer` sections apply on the next press (each press starts a fresh
+`print_pronoun.py`); the `button` section is read once, so restart the listener
+after changing it.
 
 ## License
 
