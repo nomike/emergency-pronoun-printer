@@ -1,5 +1,5 @@
 Pillow>=10.0.0
-PyYAML>=6.0
+PyYAML>=6.0.5
 brother_ql>=0.9.4
 # On the Raspberry Pi, install GPIO via apt and create the venv with
 # --system-site-packages (see README). Do not pip-install lgpio — it needs a
